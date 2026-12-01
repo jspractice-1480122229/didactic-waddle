@@ -53,6 +53,13 @@ if [[ ":$PATH:" != *":/usr/sbin:"* ]]; then
   export PATH="$PATH:/usr/sbin"
 fi
 
+# ~/.local/bin (claude, scripts_bin helpers, etc.). .profile also adds it,
+# but non-login shells (most terminal emulators) never read .profile, and
+# login shells skip it whenever .bash_profile exists — so set it here too.
+if [ -d "$HOME/.local/bin" ] && [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
+  export PATH="$HOME/.local/bin:$PATH"
+fi
+
 # Must run before ALIAS & FUNCTION SOURCING below: .bash_aliases probes
 # `command -v eza` (installed to ~/.cargo/bin) to decide which ls aliases
 # to set, so ~/.cargo/bin has to be on PATH before that sourcing happens.

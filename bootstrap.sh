@@ -178,7 +178,7 @@ module_desc() {
     browser_edge)           echo "Microsoft Edge (repo on apt/dnf; AUR on Arch)" ;;
     scripts_bin)            echo "Download your ~/.local/bin helper scripts" ;;
     dotfiles_bashrc)        echo "Backup and download the repo's full bash/ config (bashrc, aliases, functions, personal overlays)" ;;
-    dotfiles_fish)          echo "Generate fish config.fish + aliases + download fish functions" ;;
+    dotfiles_fish)          echo "Generate fish config.fish + aliases" ;;
     ssh_agent)              echo "Download SSH config + persistent ssh-agent (systemd units, or a portable fallback on non-systemd inits); guards against xfce4-session's and GNOME/gcr4's competing agents" ;;
     vim_ycm)                echo "Download cross-distro-vim-ycm.sh to ~/binnie/ + install_vim/ycm fish functions" ;;
     fonts_nerd_icons)       echo "Install FantasqueSansM Nerd Font Mono (icon glyphs for eza/starship/etc.)" ;;
@@ -224,7 +224,7 @@ print_module_help() {
       printf "Notes:\n"
       printf "  - Writes ~/.config/fish/config.fish and conf.d/aliases.fish.\n"
       printf "  - Sets SSH_AUTH_SOCK to systemd socket path.\n"
-      printf "  - Downloads install_vim.fish and install_ycm.fish into functions/.\n"
+      printf "  - install_vim/install_ycm functions come with the vim_ycm module.\n"
       ;;
     ssh_agent)
       printf "Notes:\n"
@@ -452,11 +452,9 @@ plan_dotfiles_bashrc() {
 }
 
 plan_dotfiles_fish() {
-  add_action "Generate fish config.fish, aliases, and download fish functions"
+  add_action "Generate fish config.fish and aliases"
   add_write "write" "$HOME/.config/fish/config.fish"
   add_write "write" "$HOME/.config/fish/conf.d/aliases.fish"
-  add_write "write" "$HOME/.config/fish/functions/install_vim.fish"
-  add_write "write" "$HOME/.config/fish/functions/install_ycm.fish"
 }
 
 plan_ssh_agent() {
@@ -823,16 +821,6 @@ else
     alias ll 'ls -alF --color=auto'
 end
 EOL
-
-    local fish_fns=("install_vim.fish" "install_ycm.fish")
-    local fn
-    for fn in "${fish_fns[@]}"; do
-      if wget -q "${RAW_BASE}/fish/functions/${fn}" -O "$fish_dir/functions/${fn}"; then
-        log_info "Downloaded ${fn}"
-      else
-        log_warn "Failed to download ${fn}"
-      fi
-    done
   fi
 
   # ssh_agent
