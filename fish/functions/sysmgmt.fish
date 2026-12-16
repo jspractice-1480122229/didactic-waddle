@@ -41,6 +41,7 @@ function sysmgmt -d "Comprehensive system management"
     set -l pm_autoremove
     set -l pm_clean
     set -l pm_info
+    set -l aur_tool   # paru/yay on Arch; used for packages not in the repos
 
     switch $pkg_manager
         case apt
@@ -60,6 +61,7 @@ function sysmgmt -d "Comprehensive system management"
             else if command -v yay >/dev/null 2>&1
                 set q yay
             end
+            test "$q" != pacman; and set aur_tool $q
             set pm_search     $q -Ss
             set pm_install    sudo pacman -S --noconfirm
             set pm_reinstall  sudo pacman -S --noconfirm
@@ -100,29 +102,52 @@ function sysmgmt -d "Comprehensive system management"
             echo "Searching for '$argv[2]' using $pm_search[1]..."
             $pm_search $argv[2]
 
-        case install gimme
-            if test (count $argv) -lt 2
-                echo "Error: install requires at least one package name"
-                return 1
+        case install gimme reinstall tryagain
+            set -l verb install
+            set -l cmd $pm_install
+            if contains -- $operation reinstall tryagain
+                set verb reinstall
+                set cmd $pm_reinstall
             end
-            
-            echo "Installing packages with $pkg_manager: $argv[2..-1]"
-            if test -n "$pm_sync"
-                $pm_sync
-            end
-            $pm_install $argv[2..-1] && $pm_clean
 
-        case reinstall tryagain
             if test (count $argv) -lt 2
-                echo "Error: reinstall requires at least one package name"
+                echo "Error: $verb requires at least one package name"
                 return 1
             end
-            
-            echo "Reinstalling packages with $pkg_manager: $argv[2..-1]"
+
+            # Split repo packages from AUR-only ones. AUR packages go through
+            # $aur_tool without --noconfirm so you can review the build files.
+            set -l repo_pkgs
+            set -l aur_pkgs
+            for p in $argv[2..-1]
+                if test -n "$aur_tool"
+                    and not pacman -Si -- $p >/dev/null 2>&1
+                    and not pacman -Sg -- $p >/dev/null 2>&1
+                    set -a aur_pkgs $p
+                else
+                    set -a repo_pkgs $p
+                end
+            end
+
             if test -n "$pm_sync"
                 $pm_sync
             end
-            $pm_reinstall $argv[2..-1] && $pm_clean
+
+            set -l failed 0
+            if test (count $repo_pkgs) -gt 0
+                echo "Running $verb with $pkg_manager: $repo_pkgs"
+                $cmd $repo_pkgs; or set failed 1
+            end
+            if test (count $aur_pkgs) -gt 0
+                echo "Running $verb from the AUR with $aur_tool: $aur_pkgs"
+                echo "(Check the build files when $aur_tool shows them before you say yes.)"
+                $aur_tool -S --aur $aur_pkgs; or set failed 1
+            end
+
+            if test $failed -eq 0
+                $pm_clean
+            end
+            return $failed
 
         case remove nuke
             if test (count $argv) -lt 2
