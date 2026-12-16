@@ -53,12 +53,19 @@ function sysmgmt -d "Comprehensive system management"
             set pm_clean      sudo apt clean
             set pm_info       apt show
         case pacman
-            set pm_search     pacman -Ss
+            # paru/yay also cover the AUR; fall back to pacman
+            set -l q pacman
+            if command -v paru >/dev/null 2>&1
+                set q paru
+            else if command -v yay >/dev/null 2>&1
+                set q yay
+            end
+            set pm_search     $q -Ss
             set pm_install    sudo pacman -S --noconfirm
             set pm_reinstall  sudo pacman -S --noconfirm
             set pm_remove     sudo pacman -Rns --noconfirm
             set pm_clean      sudo pacman -Scc --noconfirm
-            set pm_info       pacman -Si
+            set pm_info       $q -Si
         case dnf dnf5
             set pm_search     $pkg_manager search
             set pm_install    sudo $pkg_manager install -y
@@ -90,7 +97,7 @@ function sysmgmt -d "Comprehensive system management"
                 return 1
             end
             
-            echo "Searching for '$argv[2]' using $pkg_manager..."
+            echo "Searching for '$argv[2]' using $pm_search[1]..."
             $pm_search $argv[2]
 
         case install gimme

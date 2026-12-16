@@ -4,9 +4,16 @@ function tellme -d "Search or show details (wrapper for sysmgmt)"
         return 1
     end
 
+    # Package tool: paru/yay search repos + AUR; pacman is repos only
+    set -l pm pacman
+    if command -v paru >/dev/null 2>&1
+        set pm paru
+    else if command -v yay >/dev/null 2>&1
+        set pm yay
+    end
+
     # MODE: details
     if test "$argv[1]" = "details"
-    echo "DEBUG: argv = $argv"
         if test (count $argv) -lt 2
             echo "Error: details requires a package name"
             return 1
@@ -29,12 +36,10 @@ function tellme -d "Search or show details (wrapper for sysmgmt)"
         end
 
         # fuzzy search
-        set raw (pacman -Ss "$query")
+        set raw ($pm -Ss "$query")
 
         # extract repo/pkg
-        set matches (echo $raw \
-            | string match -r '^[^/]+/[^ ]+' \
-            | string trim)
+        set matches (string match -r '^[^/]+/[^ ]+' -- $raw)
 
         if test (count $matches) -eq 0
             echo "No packages found matching '$query'"
@@ -71,13 +76,11 @@ function tellme -d "Search or show details (wrapper for sysmgmt)"
 set verified
 for m in $matches
     set pkg (string replace -r '^[^/]+/' '' "$m")
-    if pacman -Si "$pkg" >/dev/null 2>&1
+    if $pm -Si "$pkg" >/dev/null 2>&1
         set verified $verified $m
     end
 end
 
-
-echo "DEBUG verified (after verify) = $verified"
 
         if test (count $verified) -eq 0
             echo "No valid packages found after verification"
@@ -88,7 +91,7 @@ echo "DEBUG verified (after verify) = $verified"
         if test "$mode" = "all"
             for m in $verified
                 set pkg (string replace -r '^[^/]+/' '' "$m")
-                pacman -Si "$pkg"
+                $pm -Si "$pkg"
             end
             return
         end
@@ -97,7 +100,7 @@ echo "DEBUG verified (after verify) = $verified"
         if test (count $verified) -eq 1
             set selected $verified[1]
             set pkg (string replace -r '^[^/]+/' '' "$selected")
-            pacman -Si "$pkg"
+            $pm -Si "$pkg"
             return
         end
 
@@ -126,7 +129,7 @@ echo "DEBUG verified (after verify) = $verified"
                             if test $choice -ge 1 -a $choice -le $count
                                 set selected $verified[$choice]
                                 set pkg (string replace -r '^[^/]+/' '' "$selected")
-                                pacman -Si "$pkg"
+                                $pm -Si "$pkg"
                                 return
                             end
                         end
@@ -170,7 +173,7 @@ echo "DEBUG verified (after verify) = $verified"
                             if test $idx -ge $start -a $idx -le $end
                                 set selected $verified[$idx]
                                 set pkg (string replace -r '^[^/]+/' '' "$selected")
-                                pacman -Si "$pkg"
+                                $pm -Si "$pkg"
                                 return
                             end
                         end
@@ -198,7 +201,7 @@ echo "DEBUG verified (after verify) = $verified"
                     if test $choice -ge 1 -a $choice -le $count
                         set selected $verified[$choice]
                         set pkg (string replace -r '^[^/]+/' '' "$selected")
-                        pacman -Si "$pkg"
+                        $pm -Si "$pkg"
                         return
                     end
                 end
