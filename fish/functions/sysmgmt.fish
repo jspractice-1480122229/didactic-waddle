@@ -137,8 +137,10 @@ function sysmgmt -d "Comprehensive system management"
                 case apt
                     echo "=> Updating repos..."
                     sudo apt update
+                    or begin; echo "!! Repo update failed; stopping before upgrade/cleanup."; return 1; end
                     echo "==> Performing full upgrade..."
                     sudo apt full-upgrade -y
+                    or begin; echo "!! Upgrade failed; skipping autoremove/cleanup."; return 1; end
                     echo "===> Removing unnecessary packages..."
                     sudo apt autoremove --purge -y
                     echo "====> Cleaning up..."
@@ -169,11 +171,13 @@ function sysmgmt -d "Comprehensive system management"
                     if test -n "$aur_helper"
                         echo "=> Upgrading with $aur_helper (covers repo + AUR)..."
                         $aur_helper -Syu --noconfirm
+                        or begin; echo "!! $aur_helper -Syu failed; skipping cache trim and orphan removal."; return 1; end
                         echo "==> Trimming $aur_helper + pacman cache..."
                         $aur_helper -Sc --noconfirm
                     else
                         echo "=> Upgrading with pacman..."
                         sudo pacman -Syu --noconfirm
+                        or begin; echo "!! pacman -Syu failed; skipping orphan removal and cache clean."; return 1; end
                     end
 
                     echo "=> Removing orphans..."
@@ -189,6 +193,7 @@ function sysmgmt -d "Comprehensive system management"
                 case dnf dnf5
                     echo "=> Performing upgrade..."
                     sudo $pkg_manager upgrade --refresh -y
+                    or begin; echo "!! Upgrade failed; skipping autoremove/cleanup."; return 1; end
                     echo "==> Removing unnecessary packages..."
                     sudo $pkg_manager autoremove -y
                     echo "===> Cleaning up..."
@@ -196,6 +201,7 @@ function sysmgmt -d "Comprehensive system management"
                 case zypper
                     echo "=> Performing upgrade..."
                     sudo zypper update -y
+                    or begin; echo "!! Upgrade failed; skipping removal/cleanup."; return 1; end
                     echo "==> Removing unnecessary packages..."
                     sudo zypper remove -u
                     echo "===> Cleaning up..."
