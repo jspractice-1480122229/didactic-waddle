@@ -39,7 +39,7 @@ function tellme -d "Search or show details (wrapper for sysmgmt)"
         set raw ($pm -Ss "$query")
 
         # extract repo/pkg
-        set matches (string match -r '^[^/]+/[^ ]+' -- $raw)
+        set matches (string match -r '^[^\s/]+/\S+' -- $raw)
 
         if test (count $matches) -eq 0
             echo "No packages found matching '$query'"
