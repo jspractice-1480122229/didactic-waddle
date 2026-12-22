@@ -37,6 +37,11 @@ function tellme -d "Search or show details (wrapper for sysmgmt)"
 
         # fuzzy search
         set raw ($pm -Ss "$query")
+        # paru/yay return nothing when the AUR rejects a very broad term
+        if test (count $raw) -eq 0; and test $pm != pacman
+            echo "Nothing from $pm; trying repo packages only."
+            set raw (pacman -Ss "$query")
+        end
 
         # extract repo/pkg
         set matches (string match -r '^[^\s/]+/\S+' -- $raw)
@@ -72,20 +77,8 @@ function tellme -d "Search or show details (wrapper for sysmgmt)"
             return 1
         end
 
-# verify matches (repo-aware)
-set verified
-for m in $matches
-    set pkg (string replace -r '^[^/]+/' '' "$m")
-    if $pm -Si "$pkg" >/dev/null 2>&1
-        set verified $verified $m
-    end
-end
-
-
-        if test (count $verified) -eq 0
-            echo "No valid packages found after verification"
-            return 1
-        end
+        # search results already exist, so no per-package lookup is needed
+        set verified $matches
 
         # mode: all → show all details
         if test "$mode" = "all"

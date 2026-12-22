@@ -121,8 +121,8 @@ function sysmgmt -d "Comprehensive system management"
             set -l aur_pkgs
             for p in $argv[2..-1]
                 if test -n "$aur_tool"
-                    and not pacman -Si -- $p >/dev/null 2>&1
-                    and not pacman -Sg -- $p >/dev/null 2>&1
+                    # -Sp installs nothing; it also resolves groups and virtual names
+                    and not pacman -Sp -- $p >/dev/null 2>&1
                     set -a aur_pkgs $p
                 else
                     set -a repo_pkgs $p
